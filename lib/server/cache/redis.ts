@@ -25,6 +25,7 @@ type RedisClient = {
   pipeline(): {
     set(key: string, value: string, mode: "PX", ttl: number): unknown;
     sadd(key: string, value: string): unknown;
+    incr(key: string): unknown;
     pexpire(key: string, ttl: number): unknown;
     del(...keys: string[]): unknown;
     exec(): Promise<unknown>;

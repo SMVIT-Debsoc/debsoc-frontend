@@ -7,6 +7,7 @@ const indexedRoutes = [
   "/session",
   "/debate-timer",
   "/equity",
+  "/recruit",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
