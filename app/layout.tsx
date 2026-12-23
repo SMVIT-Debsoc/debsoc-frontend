@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { authOptions, isAuthBuildPhase } from "@/auth";
+import HiringPopup from "@/components/HiringPopup";
 import Navbar from "@/components/Navbar";
 import { Providers } from "@/components/Providers";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -111,6 +112,7 @@ export default async function RootLayout({
             <Navbar />
           </Suspense>
           {children}
+          <HiringPopup />
         </Providers>
         <SpeedInsights />
       </body>

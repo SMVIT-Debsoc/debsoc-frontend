@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  RECRUITMENT_COLUMNS,
+  getFieldErrors,
+  recruitmentSchema,
+  toRecruitmentRow,
+} from "./schema.ts";
+
+const basePayload = {
+  fullName: "Aarav Sharma",
+  usn: "1MV23CS001",
+  semester: "3rd",
+  branch: "CSE",
+  accommodationType: "Hostelite",
+  inOtherClubs: "No",
+  otherClubs: "",
+  offlineRoundAvailability: "29th",
+} as const;
+
+test("accepts valid Yes and No payloads", () => {
+  const noResult = recruitmentSchema.safeParse(basePayload);
+  assert.equal(noResult.success, true);
+  if (noResult.success) {
+    assert.equal(noResult.data.inOtherClubs, "No");
+    assert.equal(noResult.data.otherClubs, "");
+    assert.equal(noResult.data.source, "page");
+  }
+
+  const yesResult = recruitmentSchema.safeParse({
+    ...basePayload,
+    inOtherClubs: "Yes",
+    otherClubs: "  IEEE, Robotics Club  ",
+    source: "popup",
+  });
+  assert.equal(yesResult.success, true);
+  if (yesResult.success) {
+    assert.equal(yesResult.data.inOtherClubs, "Yes");
+    assert.equal(yesResult.data.otherClubs, "IEEE, Robotics Club");
+    assert.equal(yesResult.data.source, "popup");
+  }
+});
+
+test("normalises lowercase and surrounding spaces in USN", () => {
+  const result = recruitmentSchema.safeParse({
+    ...basePayload,
+    usn: "  1mv23cs001  ",
+  });
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.usn, "1MV23CS001");
+  }
+});
+
+test("rejects missing or blank otherClubs when inOtherClubs is Yes alongside other field errors", () => {
+  const result = recruitmentSchema.safeParse({
+    ...basePayload,
+    fullName: "A",
+    inOtherClubs: "Yes",
+    otherClubs: "   ",
+  });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    const errors = getFieldErrors(result.error);
+    assert.ok(errors.fullName);
+    assert.equal(errors.otherClubs, "Tell us which clubs you're part of");
+  }
+
+  const omittedResult = recruitmentSchema.safeParse({
+    fullName: "A",
+    usn: "bad",
+    semester: "3rd",
+    branch: "CSE",
+    accommodationType: "Hostelite",
+    inOtherClubs: "Yes",
+    offlineRoundAvailability: "29th",
+  });
+  assert.equal(omittedResult.success, false);
+  if (!omittedResult.success) {
+    const errors = getFieldErrors(omittedResult.error);
+    assert.ok(errors.fullName);
+    assert.ok(errors.usn);
+    assert.equal(errors.otherClubs, "Tell us which clubs you're part of");
+  }
+});
+
+test("clears otherClubs when inOtherClubs is No even if value would be invalid", () => {
+  const result = recruitmentSchema.safeParse({
+    ...basePayload,
+    inOtherClubs: "No",
+    otherClubs: "=x",
+  });
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.otherClubs, "");
+  }
+});
+
+test("rejects invalid semester and offlineRoundAvailability", () => {
+  const result = recruitmentSchema.safeParse({
+    ...basePayload,
+    semester: "9th",
+    offlineRoundAvailability: "31st",
+  });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    const errors = getFieldErrors(result.error);
+    assert.equal(errors.semester, "Select your semester");
+    assert.equal(errors.offlineRoundAvailability, "Select your offline round availability");
+  }
+});
+
+test("rejects spreadsheet formula prefixes on fullName, branch, and otherClubs when Yes", () => {
+  for (const prefix of ["=", "+", "-", "@"]) {
+    const result = recruitmentSchema.safeParse({
+      ...basePayload,
+      fullName: `${prefix}SUM(A1:A2)`,
+      branch: `${prefix}CSE`,
+      inOtherClubs: "Yes",
+      otherClubs: `${prefix}IEEE`,
+    });
+    assert.equal(result.success, false);
+    if (!result.success) {
+      const errors = getFieldErrors(result.error);
+      assert.equal(errors.fullName, "Can't start with =, +, - or @");
+      assert.equal(errors.branch, "Can't start with =, +, - or @");
+      assert.equal(errors.otherClubs, "Can't start with =, +, - or @");
+    }
+  }
+});
+
+test("rejects short fullName", () => {
+  const result = recruitmentSchema.safeParse({
+    ...basePayload,
+    fullName: "A",
+  });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    const errors = getFieldErrors(result.error);
+    assert.ok(errors.fullName);
+  }
+});
+
+test("toRecruitmentRow emits keys in exact RECRUITMENT_COLUMNS order", () => {
+  const parsed = recruitmentSchema.parse({
+    ...basePayload,
+    inOtherClubs: "Yes",
+    otherClubs: "Quiz Club",
+  });
+  const submittedAt = new Date("2026-12-23T15:43:36.000Z");
+  const row = toRecruitmentRow(parsed, submittedAt);
+
+  assert.deepEqual(Object.keys(row), [...RECRUITMENT_COLUMNS]);
+  assert.equal(row.submittedAt, "2026-12-23T15:43:36.000Z");
+  assert.equal(row.otherClubs, "Quiz Club");
+  assert.equal(row.source, "page");
+});
+
+test("does not throw on null or non-object input", () => {
+  for (const input of [null, undefined, "string", 42, []]) {
+    assert.doesNotThrow(() => {
+      const result = recruitmentSchema.safeParse(input);
+      assert.equal(result.success, false);
+    });
+  }
+});

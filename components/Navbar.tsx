@@ -26,6 +26,7 @@ const navLinks: NavLink[] = [
     {name: "Session", href: "/session"},
     {name: "Equity", href: "/equity"},
     {name: "Gallery", href: "/gallery"},
+    {name: "Recruitments", href: "/recruit"},
     {name: "Login", href: "/login"},
 ];
 
@@ -101,7 +102,9 @@ const Navbar = () => {
             className={`fixed top-0 w-full px-4 sm:px-6 py-3 md:px-12 md:py-4 [padding-top:max(0.75rem,env(safe-area-inset-top))] z-[999] border-b border-white/5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 isMenuOpen
                     ? "h-screen bg-black/90 backdrop-blur-2xl"
-                    : "bg-black/55 backdrop-blur-md"
+                    : pathname === "/recruit"
+                      ? "bg-black/90 backdrop-blur-md"
+                      : "bg-black/55 backdrop-blur-md"
             }`}
         >
             <nav className="w-full flex items-center justify-between">
@@ -127,7 +130,7 @@ const Navbar = () => {
                     DEBSOC
                 </Link>
 
-                <div className="hidden md:flex items-center gap-6">
+                <div className="hidden xl:flex items-center gap-6">
                     {navLinks.map((link) => (
                         <Link
                             key={link.name}
@@ -145,7 +148,7 @@ const Navbar = () => {
                     aria-label={isMenuOpen ? "Close menu" : "Open menu"}
                     aria-expanded={isMenuOpen}
                     onClick={() => setIsMenuOpen((prev) => !prev)}
-                    className="md:hidden text-white opacity-80 hover:opacity-100 transition-opacity"
+                    className="xl:hidden text-white opacity-80 hover:opacity-100 transition-opacity"
                 >
                     {isMenuOpen ? (
                         <X size={24} strokeWidth={1.5} />
@@ -156,7 +159,7 @@ const Navbar = () => {
             </nav>
 
             <div
-                className={`md:hidden overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`xl:hidden overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isMenuOpen
                         ? "max-h-[calc(100dvh-64px)] opacity-100 mt-6 pointer-events-auto"
                         : "max-h-0 opacity-0 mt-0 pointer-events-none"
