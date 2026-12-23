@@ -11,7 +11,7 @@ const sampleApplication = recruitmentSchema.parse({
   accommodationType: "Hostelite",
   inOtherClubs: "Yes",
   otherClubs: "IEEE",
-  offlineRoundAvailability: "29th",
+  offlineRoundAvailability: ["29th"],
   source: "page",
 });
 
