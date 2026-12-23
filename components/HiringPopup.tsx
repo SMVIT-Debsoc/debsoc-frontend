@@ -264,8 +264,10 @@ function HiringPopupInner() {
                             Apply now
                           </button>
 
+                          {/* Root layout is force-dynamic, so Next does not prefetch this route by default. */}
                           <Link
                             href="/recruit"
+                            prefetch={true}
                             onClick={() => dismissPopup()}
                             className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-md)] border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                           >

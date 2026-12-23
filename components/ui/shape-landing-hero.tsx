@@ -11,6 +11,7 @@ export function ElegantShape({
     height = 100,
     rotate = 0,
     gradient = "from-white/[0.08]",
+    still = false,
 }: {
     className?: string;
     delay?: number;
@@ -18,6 +19,7 @@ export function ElegantShape({
     height?: number;
     rotate?: number;
     gradient?: string;
+    still?: boolean;
 }) {
     return (
         <motion.div
@@ -40,10 +42,10 @@ export function ElegantShape({
             className={cn("absolute", className)}
         >
             <motion.div
-                animate={{
+                animate={still ? undefined : {
                     y: [0, 15, 0],
                 }}
-                transition={{
+                transition={still ? undefined : {
                     duration: 12,
                     repeat: Number.POSITIVE_INFINITY,
                     ease: "easeInOut",
@@ -59,7 +61,8 @@ export function ElegantShape({
                         "absolute inset-0 rounded-full",
                         "bg-gradient-to-r to-transparent",
                         gradient,
-                        "backdrop-blur-[2px] border-2 border-slate-900/10 dark:border-white/15",
+                        !still && "backdrop-blur-[2px]",
+                        "border-2 border-slate-900/10 dark:border-white/15",
                         "shadow-[0_10px_40px_-8px_rgba(79,70,229,0.25)] dark:shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]",
                         "after:absolute after:inset-0 after:rounded-full",
                         "after:bg-[radial-gradient(ellipse_at_50%_50%,rgba(99,102,241,0.22),transparent_72%)] dark:after:bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.2),transparent_70%)]"
