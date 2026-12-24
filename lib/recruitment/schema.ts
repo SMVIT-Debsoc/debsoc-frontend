@@ -115,7 +115,9 @@ export const recruitmentSchema = z
       .string({ error: "Enter your USN" })
       .trim()
       .toUpperCase()
-      .regex(/^1MV\d{2}[A-Z]{2,3}\d{2,3}$/, "Enter a valid USN, for example 1MV23CS001"),
+      .min(1, "Enter your USN")
+      .max(50, "USN must be 50 characters or fewer")
+      .refine(hasSafeSpreadsheetPrefix, { error: "Can't start with =, +, - or @" }),
     semester: z.enum(SEMESTERS, { error: "Select your semester" }),
     branch: z
       .string({ error: "Enter your branch" })

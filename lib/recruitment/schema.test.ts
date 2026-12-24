@@ -41,6 +41,18 @@ test("accepts valid Yes and No payloads", () => {
   }
 });
 
+test("accepts any USN format but rejects blank, overlong and formula values", () => {
+  for (const usn of ["1MV23CS001", "1BY24AI1234", "24BTRCS045", "TEMP/2026-17", "7"]) {
+    const result = recruitmentSchema.safeParse({ ...basePayload, usn });
+    assert.equal(result.success, true, `Expected ${usn} to be accepted`);
+  }
+
+  for (const usn of ["", "   ", "A".repeat(51), "=1+1", "@cmd"]) {
+    const result = recruitmentSchema.safeParse({ ...basePayload, usn });
+    assert.equal(result.success, false, `Expected ${JSON.stringify(usn)} to be rejected`);
+  }
+});
+
 test("normalises lowercase and surrounding spaces in USN", () => {
   const result = recruitmentSchema.safeParse({
     ...basePayload,
@@ -68,7 +80,7 @@ test("rejects missing or blank otherClubs when inOtherClubs is Yes alongside oth
 
   const omittedResult = recruitmentSchema.safeParse({
     fullName: "A",
-    usn: "bad",
+    usn: "   ",
     semester: "3rd",
     branch: "CSE",
     accommodationType: "Hostelite",
