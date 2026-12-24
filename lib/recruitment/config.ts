@@ -3,7 +3,9 @@ export const RECRUITMENT_NOTICE =
 
 export const RECRUITMENT_WHATSAPP_URL =
   process.env.NEXT_PUBLIC_RECRUITMENT_WHATSAPP_URL?.trim() ||
-  "https://chat.whatsapp.com/HpKmxLikwacHWPHaZqEW1q";
+  "https://chat.whatsapp.com/GszeYtwYeov2qtQ3b9qH7X";
+
+export const RECRUITMENT_WHATSAPP_REDIRECT_SECONDS = 5;
 
 export const RECRUITMENT_POPUP_DELAY_MS = 1200;
 

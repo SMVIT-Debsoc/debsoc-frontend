@@ -101,6 +101,12 @@ export default function Footer() {
                 {/* Center: Links */}
                 <div className="flex flex-col gap-3 text-sm text-zinc-400">
                     <Link
+                        href="/recruit"
+                        className="text-white hover:text-zinc-300 transition-colors"
+                    >
+                        Recruitment 2026
+                    </Link>
+                    <Link
                         href="https://www.youtube.com/@smvitdebsoc738"
                         target="_blank"
                         className="hover:text-white transition-colors"
