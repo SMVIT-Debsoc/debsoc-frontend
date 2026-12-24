@@ -77,17 +77,17 @@ export default function RecruitPage() {
               </div>
 
               <a
-                href="/poster.jpeg"
+                href="/recruitment-2026.png"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="View Recruitment 2026 poster in a new tab"
                 className="shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-border bg-muted transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Image
-                  src="/poster.jpeg"
+                  src="/recruitment-2026.png"
                   alt="SMVIT DebSoc Recruitment 2026 poster"
-                  width={1080}
-                  height={1350}
+                  width={1131}
+                  height={1600}
                   sizes="96px"
                   className="h-auto w-[88px] object-cover"
                 />

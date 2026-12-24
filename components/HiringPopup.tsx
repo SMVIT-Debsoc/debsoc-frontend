@@ -246,10 +246,10 @@ function HiringPopupInner() {
                       >
                         <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-muted">
                           <Image
-                            src="/poster.jpeg"
+                            src="/recruitment-2026.png"
                             alt="SMVIT DebSoc Recruitment 2026 poster"
-                            width={1080}
-                            height={1350}
+                            width={1131}
+                            height={1600}
                             sizes="(max-width: 640px) 100vw, 512px"
                             className="max-h-[60dvh] w-full object-contain"
                           />
