@@ -13,7 +13,7 @@ import { z } from "zod";
  *   "accommodationType": "Hostelite",
  *   "inOtherClubs": "Yes",
  *   "otherClubs": "IEEE, Robotics Club",
- *   "offlineRoundAvailability": "29th",
+ *   "offlineRoundAvailability": ["29th", "30th"],
  *   "source": "page"
  * }
  * ```
@@ -29,7 +29,7 @@ import { z } from "zod";
  *   "accommodationType": "Hostelite",
  *   "inOtherClubs": "Yes",
  *   "otherClubs": "IEEE, Robotics Club",
- *   "offlineRoundAvailability": "29th",
+ *   "offlineRoundAvailability": "29th, 30th",
  *   "source": "page"
  * }
  * ```
@@ -90,6 +90,8 @@ export const RECRUITMENT_COLUMNS = [
   "source",
 ] as const;
 
+const OFFLINE_ROUND_AVAILABILITY_MSG = "Select your offline round availability";
+
 const FORMULA_PREFIX_RE = /^[=+\-@]/;
 
 // Spreadsheets evaluate cells starting with =, +, - or @ as formulas.
@@ -132,9 +134,12 @@ export const recruitmentSchema = z
       .trim()
       .optional()
       .default(""),
-    offlineRoundAvailability: z.enum(OFFLINE_ROUND_DATES, {
-      error: "Select your offline round availability",
-    }),
+    offlineRoundAvailability: z
+      .array(z.enum(OFFLINE_ROUND_DATES, { error: OFFLINE_ROUND_AVAILABILITY_MSG }), {
+        error: OFFLINE_ROUND_AVAILABILITY_MSG,
+      })
+      .min(1, OFFLINE_ROUND_AVAILABILITY_MSG)
+      .transform((dates) => OFFLINE_ROUND_DATES.filter((date) => dates.includes(date))),
     source: z.enum(APPLICATION_SOURCES, { error: "Select a valid source" }).default("page"),
   })
   .refine(
@@ -220,7 +225,7 @@ export function toRecruitmentRow(
     accommodationType: application.accommodationType,
     inOtherClubs: application.inOtherClubs,
     otherClubs: application.inOtherClubs === "No" ? "" : application.otherClubs,
-    offlineRoundAvailability: application.offlineRoundAvailability,
+    offlineRoundAvailability: application.offlineRoundAvailability.join(", "),
     source: application.source,
   };
 }

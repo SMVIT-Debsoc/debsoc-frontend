@@ -23,6 +23,7 @@ export default function RecruitPage() {
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <ElegantShape
+            still
             delay={0.2}
             width={520}
             height={120}
@@ -31,6 +32,7 @@ export default function RecruitPage() {
             className="left-[-12%] top-[14%] md:left-[-6%]"
           />
           <ElegantShape
+            still
             delay={0.4}
             width={420}
             height={100}
@@ -39,6 +41,7 @@ export default function RecruitPage() {
             className="right-[-10%] top-[62%] md:right-[-4%]"
           />
           <ElegantShape
+            still
             delay={0.3}
             width={240}
             height={70}
@@ -49,7 +52,7 @@ export default function RecruitPage() {
         </div>
 
         <main className="relative z-10 flex-1 px-4 pb-16 pt-24 sm:px-6 md:pt-28">
-          <div className="glass-card mx-auto w-full max-w-xl rounded-[var(--radius-xl)] p-5 sm:p-8">
+          <div className="border border-border bg-card shadow-sm mx-auto w-full max-w-xl rounded-[var(--radius-xl)] p-5 sm:p-8">
             <div className="mb-6 flex items-start justify-between gap-4">
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2.5">

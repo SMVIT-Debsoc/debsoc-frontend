@@ -15,7 +15,7 @@ const basePayload = {
   accommodationType: "Hostelite",
   inOtherClubs: "No",
   otherClubs: "",
-  offlineRoundAvailability: "29th",
+  offlineRoundAvailability: ["29th"],
 } as const;
 
 test("accepts valid Yes and No payloads", () => {
@@ -73,7 +73,7 @@ test("rejects missing or blank otherClubs when inOtherClubs is Yes alongside oth
     branch: "CSE",
     accommodationType: "Hostelite",
     inOtherClubs: "Yes",
-    offlineRoundAvailability: "29th",
+    offlineRoundAvailability: ["29th"],
   });
   assert.equal(omittedResult.success, false);
   if (!omittedResult.success) {
@@ -100,13 +100,52 @@ test("rejects invalid semester and offlineRoundAvailability", () => {
   const result = recruitmentSchema.safeParse({
     ...basePayload,
     semester: "9th",
-    offlineRoundAvailability: "31st",
+    offlineRoundAvailability: ["31st"],
   });
   assert.equal(result.success, false);
   if (!result.success) {
     const errors = getFieldErrors(result.error);
     assert.equal(errors.semester, "Select your semester");
     assert.equal(errors.offlineRoundAvailability, "Select your offline round availability");
+  }
+});
+
+test("accepts one or both offline round dates, deduplicates, and preserves order", () => {
+  for (const dates of [["29th"], ["30th"], ["29th", "30th"]]) {
+    const result = recruitmentSchema.safeParse({
+      ...basePayload,
+      offlineRoundAvailability: dates,
+    });
+    assert.equal(result.success, true);
+    if (result.success) {
+      assert.deepEqual(result.data.offlineRoundAvailability, dates);
+    }
+  }
+
+  const reordered = recruitmentSchema.parse({
+    ...basePayload,
+    offlineRoundAvailability: ["30th", "29th", "30th"],
+  });
+  assert.deepEqual(reordered.offlineRoundAvailability, ["29th", "30th"]);
+
+  const reparsed = recruitmentSchema.parse(reordered);
+  assert.deepEqual(reparsed, reordered);
+});
+
+test("rejects empty, missing, or string offlineRoundAvailability", () => {
+  for (const value of [[], undefined, "29th"]) {
+    const result = recruitmentSchema.safeParse({
+      ...basePayload,
+      offlineRoundAvailability: value,
+    });
+    assert.equal(result.success, false);
+    if (!result.success) {
+      const errors = getFieldErrors(result.error);
+      assert.equal(
+        errors.offlineRoundAvailability,
+        "Select your offline round availability",
+      );
+    }
   }
 });
 
@@ -154,6 +193,24 @@ test("toRecruitmentRow emits keys in exact RECRUITMENT_COLUMNS order", () => {
   assert.equal(row.submittedAt, "2026-12-23T15:43:36.000Z");
   assert.equal(row.otherClubs, "Quiz Club");
   assert.equal(row.source, "page");
+
+  const bothRow = toRecruitmentRow(
+    recruitmentSchema.parse({
+      ...basePayload,
+      offlineRoundAvailability: ["29th", "30th"],
+    }),
+    submittedAt,
+  );
+  assert.equal(bothRow.offlineRoundAvailability, "29th, 30th");
+
+  const singleRow = toRecruitmentRow(
+    recruitmentSchema.parse({
+      ...basePayload,
+      offlineRoundAvailability: ["30th"],
+    }),
+    submittedAt,
+  );
+  assert.equal(singleRow.offlineRoundAvailability, "30th");
 });
 
 test("does not throw on null or non-object input", () => {

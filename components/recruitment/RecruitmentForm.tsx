@@ -25,7 +25,7 @@ export type RecruitmentFormValues = {
   accommodationType: string;
   inOtherClubs: string;
   otherClubs: string;
-  offlineRoundAvailability: string;
+  offlineRoundAvailability: string[];
 };
 
 export const EMPTY_RECRUITMENT_VALUES: RecruitmentFormValues = {
@@ -36,7 +36,7 @@ export const EMPTY_RECRUITMENT_VALUES: RecruitmentFormValues = {
   accommodationType: "",
   inOtherClubs: "",
   otherClubs: "",
-  offlineRoundAvailability: "",
+  offlineRoundAvailability: [],
 };
 
 type RecruitmentFormProps = {
@@ -58,36 +58,45 @@ const FIELD_ORDER: RecruitmentField[] = [
   "offlineRoundAvailability",
 ];
 
-type RadioPillsProps = {
+type ChoicePillsProps = {
   name: RecruitmentField;
   legend: string;
+  hint?: string;
   options: readonly string[];
-  value: string;
+  value: string | readonly string[];
+  multiple?: boolean;
   error?: string;
   errorId: string;
   onChange: (value: string) => void;
 };
 
-function RadioPills({
+function ChoicePills({
   name,
   legend,
+  hint,
   options,
   value,
+  multiple = false,
   error,
   errorId,
   onChange,
-}: RadioPillsProps) {
+}: ChoicePillsProps) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-foreground">{legend}</legend>
+      <legend className="text-sm font-medium text-foreground">
+        {legend}
+        {hint ? (
+          <span className="ml-1.5 text-xs font-normal text-muted-foreground">{hint}</span>
+        ) : null}
+      </legend>
       <div className="grid grid-cols-2 gap-2.5">
         {options.map((option) => (
           <label key={option} className="relative cursor-pointer">
             <input
-              type="radio"
+              type={multiple ? "checkbox" : "radio"}
               name={name}
               value={option}
-              checked={value === option}
+              checked={multiple ? value.includes(option) : value === option}
               onChange={() => onChange(option)}
               aria-describedby={error ? errorId : undefined}
               className="peer sr-only"
@@ -128,7 +137,10 @@ export function RecruitmentForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const updateField = (field: keyof RecruitmentFormValues, nextValue: string) => {
+  const updateField = <K extends keyof RecruitmentFormValues>(
+    field: K,
+    nextValue: RecruitmentFormValues[K],
+  ) => {
     setSubmitError(null);
     const next: RecruitmentFormValues = { ...values, [field]: nextValue };
     if (field === "inOtherClubs" && nextValue === "No") {
@@ -166,9 +178,9 @@ export function RecruitmentForm({
     }
 
     if ("length" in element && element.length > 0) {
-      const firstRadio = element[0];
-      if (firstRadio instanceof HTMLElement) {
-        firstRadio.focus();
+      const firstChoice = element[0];
+      if (firstChoice instanceof HTMLElement) {
+        firstChoice.focus();
       }
     }
   };
@@ -380,7 +392,7 @@ export function RecruitmentForm({
       </div>
 
       {/* Hostelite / Day Scholar */}
-      <RadioPills
+      <ChoicePills
         name="accommodationType"
         legend="Hostelite / Day Scholar"
         options={ACCOMMODATION_TYPES}
@@ -391,7 +403,7 @@ export function RecruitmentForm({
       />
 
       {/* Other clubs */}
-      <RadioPills
+      <ChoicePills
         name="inOtherClubs"
         legend="Are you part of any other clubs?"
         options={YES_NO}
@@ -437,14 +449,22 @@ export function RecruitmentForm({
       </AnimatePresence>
 
       {/* Availability for offline rounds */}
-      <RadioPills
+      <ChoicePills
         name="offlineRoundAvailability"
         legend="Availability for offline rounds"
+        hint="Select one or both"
+        multiple
         options={OFFLINE_ROUND_DATES}
         value={values.offlineRoundAvailability}
         error={errors.offlineRoundAvailability}
         errorId={`${baseId}-offlineRoundAvailability-error`}
-        onChange={(next) => updateField("offlineRoundAvailability", next)}
+        onChange={(option) => {
+          const current = values.offlineRoundAvailability;
+          const next = current.includes(option)
+            ? current.filter((date) => date !== option)
+            : OFFLINE_ROUND_DATES.filter((date) => date === option || current.includes(date));
+          updateField("offlineRoundAvailability", next);
+        }}
       />
 
       {submitError ? (

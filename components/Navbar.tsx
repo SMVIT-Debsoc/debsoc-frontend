@@ -26,7 +26,7 @@ const navLinks: NavLink[] = [
     {name: "Session", href: "/session"},
     {name: "Equity", href: "/equity"},
     {name: "Gallery", href: "/gallery"},
-    {name: "Recruitments", href: "/recruit"},
+    {name: "Apply 2026", href: "/recruit"},
     {name: "Login", href: "/login"},
 ];
 
@@ -136,26 +136,41 @@ const Navbar = () => {
                             key={link.name}
                             href={link.href}
                             onClick={(event) => handleNavClick(event, link)}
-                            className="text-[10px] md:text-xs text-zinc-400 hover:text-white uppercase tracking-widest transition-colors font-light"
+                            className={
+                                link.href === "/recruit"
+                                    ? "rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] md:text-xs text-white hover:bg-white/20 uppercase tracking-widest transition-colors font-light"
+                                    : "text-[10px] md:text-xs text-zinc-400 hover:text-white uppercase tracking-widest transition-colors font-light"
+                            }
                         >
                             {link.name}
                         </Link>
                     ))}
                 </div>
 
-                <button
-                    type="button"
-                    aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-                    aria-expanded={isMenuOpen}
-                    onClick={() => setIsMenuOpen((prev) => !prev)}
-                    className="xl:hidden text-white opacity-80 hover:opacity-100 transition-opacity"
-                >
-                    {isMenuOpen ? (
-                        <X size={24} strokeWidth={1.5} />
-                    ) : (
-                        <Menu size={24} strokeWidth={1.5} />
-                    )}
-                </button>
+                <div className="xl:hidden flex items-center gap-4">
+                    {!isMenuOpen && pathname !== "/recruit" ? (
+                        <Link
+                            href="/recruit"
+                            aria-label="Apply for Recruitment 2026"
+                            className="relative inline-flex min-h-9 items-center after:absolute after:-inset-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] md:text-xs text-white hover:bg-white/20 uppercase tracking-widest transition-colors font-light"
+                        >
+                            Apply
+                        </Link>
+                    ) : null}
+                    <button
+                        type="button"
+                        aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={isMenuOpen}
+                        onClick={() => setIsMenuOpen((prev) => !prev)}
+                        className="text-white opacity-80 hover:opacity-100 transition-opacity"
+                    >
+                        {isMenuOpen ? (
+                            <X size={24} strokeWidth={1.5} />
+                        ) : (
+                            <Menu size={24} strokeWidth={1.5} />
+                        )}
+                    </button>
+                </div>
             </nav>
 
             <div

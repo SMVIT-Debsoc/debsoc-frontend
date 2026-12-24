@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
-import { RECRUITMENT_WHATSAPP_URL } from "@/lib/recruitment/config";
+import {
+  RECRUITMENT_WHATSAPP_REDIRECT_SECONDS,
+  RECRUITMENT_WHATSAPP_URL,
+} from "@/lib/recruitment/config";
 import { RecruitmentNotice } from "@/components/recruitment/RecruitmentNotice";
 
 type RecruitmentSuccessProps = {
@@ -15,10 +18,28 @@ export function RecruitmentSuccess({
   doneLabel = "Done",
 }: RecruitmentSuccessProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(
+    RECRUITMENT_WHATSAPP_REDIRECT_SECONDS,
+  );
 
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (secondsLeft === null) return;
+
+    const timer = window.setTimeout(() => {
+      if (secondsLeft <= 1) {
+        setSecondsLeft(null);
+        window.location.assign(RECRUITMENT_WHATSAPP_URL);
+      } else {
+        setSecondsLeft(secondsLeft - 1);
+      }
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [secondsLeft]);
 
   return (
     <div role="status" className="space-y-5 text-center">
@@ -35,7 +56,7 @@ export function RecruitmentSuccess({
           You&apos;re in the running!
         </h2>
         <p className="font-serif text-sm sm:text-base text-muted-foreground">
-          We&apos;ve received your application. We&apos;ll be in touch about the offline rounds.
+          We&apos;ve received your application. Join our WhatsApp group for updates on the offline rounds.
         </p>
       </div>
 
@@ -48,11 +69,31 @@ export function RecruitmentSuccess({
           href={RECRUITMENT_WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => setSecondsLeft(null)}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <span>Join the WhatsApp community</span>
+          <span>Join the WhatsApp group</span>
           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
         </a>
+
+        {secondsLeft !== null ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted-foreground">
+            <span aria-hidden="true">Opening WhatsApp in {secondsLeft}…</span>
+            <span className="sr-only">
+              WhatsApp opens automatically in {RECRUITMENT_WHATSAPP_REDIRECT_SECONDS} seconds.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSecondsLeft(null);
+                headingRef.current?.focus();
+              }}
+              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
+            >
+              Stay here
+            </button>
+          </div>
+        ) : null}
 
         {onDone ? (
           <button
