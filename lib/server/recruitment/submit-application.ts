@@ -9,6 +9,7 @@ export type SubmitApplicationDeps = {
   isProduction?: boolean;
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  retryDelayMs?: number;
   log?: {
     info: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
@@ -21,6 +22,8 @@ export type SubmitApplicationResult =
   | { ok: false; status: 502 | 503; message: string };
 
 const WEBHOOK_FAILURE_MESSAGE = "We couldn't save your application. Please try again.";
+const WEBHOOK_DEADLINE_MS = 25_000;
+const TIMEOUT_FAILURE = "Webhook request timed out";
 const MISSING_WEBHOOK_PROD_MESSAGE =
   "Applications can't be accepted right now. Please try again later.";
 
@@ -67,6 +70,33 @@ export async function submitApplication(
     }
   }
 
+  // One deadline for both attempts, shorter than the form's 30 second limit.
+  const signal = AbortSignal.timeout(WEBHOOK_DEADLINE_MS);
+  const body = JSON.stringify(row);
+
+  let failure = await postRow(fetchImpl, webhookUrl, body, signal);
+  // A timed-out request may still save the row, so it is not sent again.
+  if (failure && failure !== TIMEOUT_FAILURE) {
+    log.info(`[recruitment] ${failure}. Retrying once.`);
+    await new Promise((resolve) => setTimeout(resolve, deps?.retryDelayMs ?? 1000));
+    failure = await postRow(fetchImpl, webhookUrl, body, signal);
+  }
+
+  if (failure) {
+    log.error(`[recruitment] ${failure}`);
+    return { ok: false, status: 502, message: WEBHOOK_FAILURE_MESSAGE };
+  }
+
+  return { ok: true, mode: "webhook" };
+}
+
+/** Sends the row once. Returns why it failed, or null when it was accepted. */
+async function postRow(
+  fetchImpl: typeof fetch,
+  webhookUrl: string,
+  body: string,
+  signal: AbortSignal,
+): Promise<string | null> {
   let response: Response;
   let responseText: string;
   try {
@@ -76,39 +106,24 @@ export async function submitApplication(
       headers: {
         "Content-Type": "text/plain;charset=utf-8",
       },
-      body: JSON.stringify(row),
+      body,
       redirect: "follow",
-      signal: AbortSignal.timeout(20_000),
+      signal,
     });
     // Read inside the try: the timeout also covers the body.
     responseText = await response.text();
   } catch (err) {
     const reason = err instanceof Error ? err.name : "UnknownError";
-    log.error(`[recruitment] Webhook request failed: ${reason}`);
-    return {
-      ok: false,
-      status: 502,
-      message: WEBHOOK_FAILURE_MESSAGE,
-    };
+    return reason === "TimeoutError" ? TIMEOUT_FAILURE : `Webhook request failed: ${reason}`;
   }
 
   if (!response.ok) {
-    log.error(`[recruitment] Webhook returned HTTP ${response.status}`);
-    return {
-      ok: false,
-      status: 502,
-      message: WEBHOOK_FAILURE_MESSAGE,
-    };
+    return `Webhook returned HTTP ${response.status}`;
   }
 
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
   if (contentType.includes("text/html")) {
-    log.error("[recruitment] Webhook returned text/html instead of JSON");
-    return {
-      ok: false,
-      status: 502,
-      message: WEBHOOK_FAILURE_MESSAGE,
-    };
+    return "Webhook returned text/html instead of JSON";
   }
 
   if (responseText.trim().length > 0) {
@@ -122,17 +137,12 @@ export async function submitApplication(
           Boolean(parsed.error) ||
           parsed.result === "error" || parsed.status === "error")
       ) {
-        log.error("[recruitment] Webhook reported application error in JSON body");
-        return {
-          ok: false,
-          status: 502,
-          message: WEBHOOK_FAILURE_MESSAGE,
-        };
+        return "Webhook reported application error in JSON body";
       }
     } catch {
       // Non-JSON 2xx non-HTML responses are treated as accepted.
     }
   }
 
-  return { ok: true, mode: "webhook" };
+  return null;
 }

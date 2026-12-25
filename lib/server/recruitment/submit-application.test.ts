@@ -271,3 +271,57 @@ test("returns 503 without calling fetch or logging URL when webhookUrl is non-ht
   assert.equal(errorLogs.length, 1);
   assert.equal(errorLogs.flat().map(String).join(" ").includes(httpUrl), false);
 });
+
+const jsonResponse = (body: unknown) =>
+  new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
+async function submitWith(attempts: Array<() => Response>) {
+  const bodies: unknown[] = [];
+  const logs: unknown[][] = [];
+  const log = (...args: unknown[]) => logs.push(args);
+  const result = await submitApplication(sampleApplication, {
+    webhookUrl: "https://script.google.com/macros/s/secret-webhook-id/exec",
+    isProduction: true,
+    retryDelayMs: 0,
+    fetchImpl: async (_input, init) => {
+      const attempt = attempts[bodies.length];
+      bodies.push(init?.body);
+      assert.ok(attempt, "Unexpected extra webhook call");
+      return attempt();
+    },
+    log: { info: log, error: log },
+  });
+  return { result, bodies, logText: logs.flat().map(String).join(" ") };
+}
+
+test("retries once with the identical row after a temporary webhook failure", async () => {
+  const temporaryFailures: Array<() => Response> = [
+    () => {
+      throw new TypeError("fetch failed");
+    },
+    () => new Response("Service unavailable", { status: 503 }),
+    () => new Response("<html></html>", { headers: { "content-type": "text/html" } }),
+    () => jsonResponse({ success: false }),
+  ];
+
+  for (const failure of temporaryFailures) {
+    const { result, bodies, logText } = await submitWith([
+      failure,
+      () => jsonResponse({ success: true }),
+    ]);
+    assert.deepEqual(result, { ok: true, mode: "webhook" });
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0], bodies[1]);
+    assert.equal(/Aarav|1MV23CS001|secret-webhook-id/.test(logText), false);
+  }
+});
+
+test("does not retry a timed-out request, which may still save the row", async () => {
+  const { result, bodies } = await submitWith([
+    () => {
+      throw new DOMException("The operation timed out", "TimeoutError");
+    },
+  ]);
+  assert.equal(result.ok, false);
+  assert.equal(bodies.length, 1);
+});
