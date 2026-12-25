@@ -8,6 +8,7 @@ import {
   ACCOMMODATION_TYPES,
   BRANCH_SUGGESTIONS,
   OFFLINE_ROUND_DATES,
+  RECRUITMENT_ROLES,
   SEMESTERS,
   YES_NO,
   getFieldErrors,
@@ -26,6 +27,7 @@ export type RecruitmentFormValues = {
   inOtherClubs: string;
   otherClubs: string;
   offlineRoundAvailability: string[];
+  roles: string[];
 };
 
 export const EMPTY_RECRUITMENT_VALUES: RecruitmentFormValues = {
@@ -37,6 +39,7 @@ export const EMPTY_RECRUITMENT_VALUES: RecruitmentFormValues = {
   inOtherClubs: "",
   otherClubs: "",
   offlineRoundAvailability: [],
+  roles: [],
 };
 
 type RecruitmentFormProps = {
@@ -52,6 +55,7 @@ const FIELD_ORDER: RecruitmentField[] = [
   "usn",
   "semester",
   "branch",
+  "roles",
   "accommodationType",
   "inOtherClubs",
   "otherClubs",
@@ -202,6 +206,14 @@ export function RecruitmentForm({
       toast.error("Please check the highlighted fields.", {
         toasterId: "recruitment",
       });
+      return;
+    }
+
+    if (parsed.data.roles.length === 0) {
+      const fieldErrors = { roles: "Select at least one role" };
+      setErrors(fieldErrors);
+      focusFirstInvalidField(fieldErrors);
+      toast.error("Please check the highlighted fields.", { toasterId: "recruitment" });
       return;
     }
 
@@ -390,6 +402,32 @@ export function RecruitmentForm({
           </p>
         ) : null}
       </div>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-foreground">Roles you are applying for</legend>
+        <p className="text-xs text-muted-foreground">Select one or more</p>
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {RECRUITMENT_ROLES.map((role) => (
+            <label key={role} className="relative cursor-pointer">
+              <input
+                type="checkbox"
+                name="roles"
+                value={role}
+                checked={values.roles.includes(role)}
+                onChange={(event) => updateField("roles", event.target.checked
+                  ? [...values.roles, role]
+                  : values.roles.filter((selected) => selected !== role))}
+                aria-describedby={errors.roles ? `${baseId}-roles-error` : undefined}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius-md)] border border-input bg-card px-4 py-2 text-center text-sm font-medium text-foreground transition-colors hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                {role}
+              </span>
+            </label>
+          ))}
+        </div>
+        {errors.roles ? <p id={`${baseId}-roles-error`} role="alert" className="text-xs text-destructive">{errors.roles}</p> : null}
+      </fieldset>
 
       {/* Hostelite / Day Scholar */}
       <ChoicePills

@@ -73,6 +73,8 @@ export const ACCOMMODATION_TYPES = ["Hostelite", "Day Scholar"] as const;
 
 export const YES_NO = ["Yes", "No"] as const;
 
+export const RECRUITMENT_ROLES = ["Debater", "Design", "Video Editing", "Techie"] as const;
+
 export const OFFLINE_ROUND_DATES = ["29th", "30th"] as const;
 
 export const APPLICATION_SOURCES = ["page", "popup"] as const;
@@ -88,6 +90,7 @@ export const RECRUITMENT_COLUMNS = [
   "otherClubs",
   "offlineRoundAvailability",
   "source",
+  "roles",
 ] as const;
 
 const OFFLINE_ROUND_AVAILABILITY_MSG = "Select your offline round availability";
@@ -142,6 +145,7 @@ export const recruitmentSchema = z
       })
       .min(1, OFFLINE_ROUND_AVAILABILITY_MSG)
       .transform((dates) => OFFLINE_ROUND_DATES.filter((date) => dates.includes(date))),
+    roles: z.array(z.enum(RECRUITMENT_ROLES)).default([]),
     source: z.enum(APPLICATION_SOURCES, { error: "Select a valid source" }).default("page"),
   })
   .refine(
@@ -198,6 +202,7 @@ const RECRUITMENT_FIELD_SET = new Set<string>([
   "inOtherClubs",
   "otherClubs",
   "offlineRoundAvailability",
+  "roles",
 ]);
 
 export function getFieldErrors(error: z.ZodError): RecruitmentFieldErrors {
@@ -229,5 +234,6 @@ export function toRecruitmentRow(
     otherClubs: application.inOtherClubs === "No" ? "" : application.otherClubs,
     offlineRoundAvailability: application.offlineRoundAvailability.join(", "),
     source: application.source,
+    roles: application.roles.join(", "),
   };
 }

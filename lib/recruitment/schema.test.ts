@@ -18,6 +18,13 @@ const basePayload = {
   offlineRoundAvailability: ["29th"],
 } as const;
 
+test("keeps design and video editing as separate roles in the webhook row", () => {
+  const application = recruitmentSchema.parse({ ...basePayload, roles: ["Design", "Video Editing"] });
+  const row = toRecruitmentRow(application, new Date("2026-12-25T00:00:00Z"));
+  assert.equal(row.roles, "Design, Video Editing");
+  assert.equal(recruitmentSchema.safeParse({ ...basePayload, roles: ["Unknown"] }).success, false);
+});
+
 test("accepts valid Yes and No payloads", () => {
   const noResult = recruitmentSchema.safeParse(basePayload);
   assert.equal(noResult.success, true);
