@@ -16,6 +16,7 @@ const basePayload = {
   inOtherClubs: "No",
   otherClubs: "",
   offlineRoundAvailability: ["29th"],
+  roles: ["Debater"],
 } as const;
 
 test("keeps design and video editing as separate roles in the webhook row", () => {
@@ -23,6 +24,37 @@ test("keeps design and video editing as separate roles in the webhook row", () =
   const row = toRecruitmentRow(application, new Date("2026-12-25T00:00:00Z"));
   assert.equal(row.roles, "Design, Video Editing");
   assert.equal(recruitmentSchema.safeParse({ ...basePayload, roles: ["Unknown"] }).success, false);
+});
+
+test("accepts up to two roles and rejects three", () => {
+  const oneRole = recruitmentSchema.safeParse({ ...basePayload, roles: ["Debater"] });
+  assert.equal(oneRole.success, true);
+
+  const twoRoles = recruitmentSchema.safeParse({ ...basePayload, roles: ["Debater", "Design"] });
+  assert.equal(twoRoles.success, true);
+
+  const threeRoles = recruitmentSchema.safeParse({
+    ...basePayload,
+    roles: ["Debater", "Design", "Techie"],
+  });
+  assert.equal(threeRoles.success, false);
+  if (!threeRoles.success) {
+    assert.equal(getFieldErrors(threeRoles.error).roles, "Select up to two roles");
+  }
+});
+
+test("requires at least one role", () => {
+  const missingResult = recruitmentSchema.safeParse({ ...basePayload, roles: undefined });
+  assert.equal(missingResult.success, false);
+  if (!missingResult.success) {
+    assert.equal(getFieldErrors(missingResult.error).roles, "Select at least one role");
+  }
+
+  const emptyResult = recruitmentSchema.safeParse({ ...basePayload, roles: [] });
+  assert.equal(emptyResult.success, false);
+  if (!emptyResult.success) {
+    assert.equal(getFieldErrors(emptyResult.error).roles, "Select at least one role");
+  }
 });
 
 test("accepts valid Yes and No payloads", () => {

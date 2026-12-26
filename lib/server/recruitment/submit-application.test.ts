@@ -12,6 +12,7 @@ const sampleApplication = recruitmentSchema.parse({
   inOtherClubs: "Yes",
   otherClubs: "IEEE",
   offlineRoundAvailability: ["29th"],
+  roles: ["Debater"],
   source: "page",
 });
 

@@ -13,7 +13,7 @@
  *
  * Forwarded column order (`RECRUITMENT_COLUMNS`):
  * submittedAt, fullName, usn, semester, branch, accommodationType,
- * inOtherClubs, otherClubs, offlineRoundAvailability, source
+ * inOtherClubs, otherClubs, offlineRoundAvailability, source, roles
  *
  * Environment variable: `GOOGLE_SHEETS_WEBHOOK_URL`
  */

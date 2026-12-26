@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import {
   ACCOMMODATION_TYPES,
   BRANCH_SUGGESTIONS,
+  MAX_RECRUITMENT_ROLES,
   OFFLINE_ROUND_DATES,
   RECRUITMENT_ROLES,
   SEMESTERS,
@@ -138,6 +139,7 @@ export function RecruitmentForm({
     () => initialValues ?? EMPTY_RECRUITMENT_VALUES,
   );
   const [errors, setErrors] = useState<RecruitmentFieldErrors>({});
+  const [roleLimitWarning, setRoleLimitWarning] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -209,14 +211,6 @@ export function RecruitmentForm({
       return;
     }
 
-    if (parsed.data.roles.length === 0) {
-      const fieldErrors = { roles: "Select at least one role" };
-      setErrors(fieldErrors);
-      focusFirstInvalidField(fieldErrors);
-      toast.error("Please check the highlighted fields.", { toasterId: "recruitment" });
-      return;
-    }
-
     const setSubmitting = (submitting: boolean) => {
       submittingRef.current = submitting;
       setIsSubmitting(submitting);
@@ -231,7 +225,8 @@ export function RecruitmentForm({
           "Content-Type": "application/json",
         },
         body: JSON.stringify(parsed.data),
-        signal: AbortSignal.timeout(30000),
+        // Older phone browsers have no AbortSignal.timeout; the server has its own limit.
+        signal: AbortSignal.timeout?.(30000),
       });
 
       const payload = (await response.json().catch(() => null)) as {
@@ -405,27 +400,53 @@ export function RecruitmentForm({
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-foreground">Roles you are applying for</legend>
-        <p className="text-xs text-muted-foreground">Select one or more</p>
+        <p id={`${baseId}-roles-hint`} className="text-xs text-muted-foreground">
+          Choose up to two roles. You can&apos;t choose more than two.
+        </p>
         <div className="grid gap-2.5 sm:grid-cols-3">
-          {RECRUITMENT_ROLES.map((role) => (
-            <label key={role} className="relative cursor-pointer">
-              <input
-                type="checkbox"
-                name="roles"
-                value={role}
-                checked={values.roles.includes(role)}
-                onChange={(event) => updateField("roles", event.target.checked
-                  ? [...values.roles, role]
-                  : values.roles.filter((selected) => selected !== role))}
-                aria-describedby={errors.roles ? `${baseId}-roles-error` : undefined}
-                className="peer sr-only"
-              />
-              <span className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius-md)] border border-input bg-card px-4 py-2 text-center text-sm font-medium text-foreground transition-colors hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                {role}
-              </span>
-            </label>
-          ))}
+          {RECRUITMENT_ROLES.map((role) => {
+            const isSelected = values.roles.includes(role);
+            const isBlocked = !isSelected && values.roles.length >= MAX_RECRUITMENT_ROLES;
+            return (
+              <label key={role} className="relative cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="roles"
+                  value={role}
+                  checked={isSelected}
+                  aria-disabled={isBlocked ? true : undefined}
+                  onChange={(event) => {
+                    if (event.target.checked && values.roles.length >= MAX_RECRUITMENT_ROLES) {
+                      setRoleLimitWarning(true);
+                      return;
+                    }
+                    setRoleLimitWarning(false);
+                    updateField(
+                      "roles",
+                      event.target.checked
+                        ? [...values.roles, role]
+                        : values.roles.filter((selected) => selected !== role),
+                    );
+                  }}
+                  aria-describedby={
+                    errors.roles
+                      ? `${baseId}-roles-hint ${baseId}-roles-error`
+                      : `${baseId}-roles-hint`
+                  }
+                  className="peer sr-only"
+                />
+                <span className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius-md)] border border-input bg-card px-4 py-2 text-center text-sm font-medium text-foreground transition-colors hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-aria-disabled:cursor-not-allowed peer-aria-disabled:opacity-50 peer-aria-disabled:hover:bg-card peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                  {role}
+                </span>
+              </label>
+            );
+          })}
         </div>
+        {roleLimitWarning && !errors.roles ? (
+          <p role="alert" className="text-xs text-destructive">
+            You can choose only two roles. Untick one to pick another.
+          </p>
+        ) : null}
         {errors.roles ? <p id={`${baseId}-roles-error`} role="alert" className="text-xs text-destructive">{errors.roles}</p> : null}
       </fieldset>
 

@@ -14,7 +14,8 @@ import { z } from "zod";
  *   "inOtherClubs": "Yes",
  *   "otherClubs": "IEEE, Robotics Club",
  *   "offlineRoundAvailability": ["29th", "30th"],
- *   "source": "page"
+ *   "source": "page",
+ *   "roles": ["Debater", "Design"]
  * }
  * ```
  *
@@ -30,7 +31,8 @@ import { z } from "zod";
  *   "inOtherClubs": "Yes",
  *   "otherClubs": "IEEE, Robotics Club",
  *   "offlineRoundAvailability": "29th, 30th",
- *   "source": "page"
+ *   "source": "page",
+ *   "roles": "Debater, Design"
  * }
  * ```
  *
@@ -45,6 +47,7 @@ import { z } from "zod";
  * 8. otherClubs
  * 9. offlineRoundAvailability
  * 10. source
+ * 11. roles
  *
  * API notes (POST /api/applicants):
  * - Returns 413 when the request body exceeds 16 KB.
@@ -74,6 +77,9 @@ export const ACCOMMODATION_TYPES = ["Hostelite", "Day Scholar"] as const;
 export const YES_NO = ["Yes", "No"] as const;
 
 export const RECRUITMENT_ROLES = ["Debater", "Design", "Video Editing", "Techie"] as const;
+
+// The Google Sheets script rejects applications with no role or more than two roles.
+export const MAX_RECRUITMENT_ROLES = 2;
 
 export const OFFLINE_ROUND_DATES = ["29th", "30th"] as const;
 
@@ -145,7 +151,10 @@ export const recruitmentSchema = z
       })
       .min(1, OFFLINE_ROUND_AVAILABILITY_MSG)
       .transform((dates) => OFFLINE_ROUND_DATES.filter((date) => dates.includes(date))),
-    roles: z.array(z.enum(RECRUITMENT_ROLES)).default([]),
+    roles: z
+      .array(z.enum(RECRUITMENT_ROLES), { error: "Select at least one role" })
+      .min(1, "Select at least one role")
+      .max(MAX_RECRUITMENT_ROLES, "Select up to two roles"),
     source: z.enum(APPLICATION_SOURCES, { error: "Select a valid source" }).default("page"),
   })
   .refine(
